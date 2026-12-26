@@ -1,0 +1,393 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* ───────────── Design tokens ─────────────
+   Brand: indigo primary, violet secondary, cyan accent.
+   Chart series use a separately validated categorical palette (see documentation/DESIGN.md). */
+:root {
+  --radius: 0.875rem;
+
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --brand-violet: #8b5cf6;
+  --brand-cyan: #06b6d4;
+
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+
+  --success: #10b981;
+  --success-foreground: #047857;
+  --warning: #f59e0b;
+  --warning-foreground: #b45309;
+  --destructive: #ef4444;
+  --destructive-foreground: #b91c1c;
+  --info: #06b6d4;
+  --info-foreground: #0e7490;
+
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #818cf8;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #334155;
+  --sidebar-border: #e2e8f0;
+  --sidebar-active: #eef2ff;
+  --sidebar-active-foreground: #4338ca;
+
+  /* Charts — chrome & ink */
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #191919;
+  --chart-ink-2: #666666;
+  /* Reference (planned/target) marks: neutral, so colour stays with real data */
+  --chart-planned: #cbd5e1;
+  /* Categorical series (validated light steps) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  /* Sequential (blue) for heatmaps */
+  --seq-0: #eef2f7;
+  --seq-1: #cce3fd;
+  --seq-2: #84b9f3;
+  --seq-3: #338ced;
+  --seq-4: #1b64be;
+  --seq-5: #0e3d7e;
+}
+
+.dark {
+  --background: #020617;
+  --foreground: #e2e8f0;
+  --card: #0f172a;
+  --card-foreground: #e2e8f0;
+  --popover: #0f172a;
+  --popover-foreground: #e2e8f0;
+
+  --primary: #818cf8;
+  --primary-foreground: #0b1020;
+  --brand-violet: #a78bfa;
+  --brand-cyan: #22d3ee;
+
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e1b4b;
+  --accent-foreground: #c7d2fe;
+
+  --success: #34d399;
+  --success-foreground: #6ee7b7;
+  --warning: #fbbf24;
+  --warning-foreground: #fcd34d;
+  --destructive: #f87171;
+  --destructive-foreground: #fca5a5;
+  --info: #22d3ee;
+  --info-foreground: #67e8f9;
+
+  --border: #1e293b;
+  --input: #273449;
+  --ring: #6366f1;
+
+  --sidebar: #0b1222;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-border: #1e293b;
+  --sidebar-active: #1e1b4b;
+  --sidebar-active-foreground: #c7d2fe;
+
+  --chart-grid: #243044;
+  --chart-axis: #3b4a62;
+  --chart-ink: #efefef;
+  --chart-ink-2: #9caabd;
+  --chart-planned: #475569;
+  /* Dark steps of the same hues (validated against #0f172a) */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --seq-0: #1a2436;
+  --seq-1: #0f4a96;
+  --seq-2: #1b64be;
+  --seq-3: #338ced;
+  --seq-4: #6aabf1;
+  --seq-5: #b6d5f8;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-violet: var(--brand-violet);
+  --color-cyan: var(--brand-cyan);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: calc(var(--radius) - 2px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 32px -8px rgb(15 23 42 / 0.12);
+
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 25%, transparent);
+  }
+}
+
+@layer components {
+  /* Typography scale */
+  .text-page-title {
+    @apply font-display text-2xl font-bold tracking-tight sm:text-[1.75rem];
+  }
+  .text-section-title {
+    @apply font-display text-lg font-semibold tracking-tight;
+  }
+  .text-card-title {
+    @apply font-display text-base font-semibold;
+  }
+  .text-label {
+    @apply text-sm font-medium;
+  }
+  .text-caption {
+    @apply text-muted-foreground text-xs;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+  }
+}
+
+/* ───────────── Markdown (AI responses) ───────────── */
+.prose-ai {
+  @apply text-[0.925rem] leading-relaxed;
+}
+.prose-ai > * + * {
+  margin-top: 0.7em;
+}
+.prose-ai h1,
+.prose-ai h2,
+.prose-ai h3,
+.prose-ai h4 {
+  @apply font-display font-semibold tracking-tight;
+  margin-top: 1.1em;
+}
+.prose-ai h1 {
+  @apply text-xl;
+}
+.prose-ai h2 {
+  @apply text-lg;
+}
+.prose-ai h3,
+.prose-ai h4 {
+  @apply text-base;
+}
+.prose-ai ul {
+  @apply list-disc pl-5;
+}
+.prose-ai ol {
+  @apply list-decimal pl-5;
+}
+.prose-ai li + li {
+  margin-top: 0.25em;
+}
+.prose-ai a {
+  @apply text-primary underline underline-offset-2;
+}
+.prose-ai code:not(pre code) {
+  @apply bg-muted rounded px-1.5 py-0.5 font-mono text-[0.85em];
+}
+.prose-ai pre {
+  @apply bg-slate-950 text-slate-100 overflow-x-auto rounded-xl p-4 text-[0.82rem] leading-relaxed;
+}
+.prose-ai blockquote {
+  @apply border-primary/40 text-muted-foreground border-l-4 pl-4 italic;
+}
+.prose-ai table {
+  @apply w-full border-collapse text-sm;
+}
+.prose-ai th,
+.prose-ai td {
+  @apply border-border border px-3 py-2 text-left align-top;
+}
+.prose-ai th {
+  @apply bg-muted font-semibold;
+}
+.prose-ai hr {
+  @apply border-border my-4;
+}
+.prose-ai .katex-display {
+  @apply overflow-x-auto py-1;
+}
+
+/* ───────────── FullCalendar theme ───────────── */
+.sm-calendar {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: color-mix(in srgb, var(--primary) 7%, transparent);
+  --fc-event-border-color: transparent;
+  --fc-now-indicator-color: var(--destructive);
+  --fc-list-event-hover-bg-color: var(--muted);
+  font-size: 0.85rem;
+}
+.sm-calendar .fc-toolbar-title {
+  @apply font-display text-lg font-semibold;
+}
+.sm-calendar .fc-button {
+  @apply border-border bg-card text-foreground hover:bg-muted rounded-lg border px-3 py-1.5 text-sm font-medium capitalize shadow-none;
+}
+.sm-calendar .fc-button-primary:not(:disabled).fc-button-active,
+.sm-calendar .fc-button-primary:not(:disabled):active {
+  @apply bg-primary text-primary-foreground border-primary;
+}
+.sm-calendar .fc-button:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent) !important;
+}
+.sm-calendar .fc-col-header-cell-cushion,
+.sm-calendar .fc-daygrid-day-number {
+  @apply text-muted-foreground font-medium no-underline;
+}
+.sm-calendar .fc-timegrid-slot-label-cushion {
+  @apply text-muted-foreground text-xs;
+}
+.sm-calendar .fc-event {
+  @apply cursor-pointer rounded-md px-1 text-xs font-medium;
+}
+.sm-calendar .fc-list-day-cushion {
+  @apply bg-muted;
+}
+.sm-calendar .fc-non-business {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.sm-calendar .fc-timegrid-event {
+  box-shadow: 0 0 0 1px var(--card);
+}
+/* Status is shown with pattern + icon text, never colour alone */
+.sm-calendar .sm-ev-completed {
+  opacity: 0.6;
+}
+.sm-calendar .sm-ev-completed .fc-event-title::before {
+  content: '✓ ';
+}
+.sm-calendar .sm-ev-missed,
+.sm-calendar .sm-ev-incomplete {
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgb(255 255 255 / 0.28) 6px 9px);
+}
+.sm-calendar .sm-ev-missed .fc-event-title::before {
+  content: '✕ ';
+}
+.sm-calendar .sm-ev-incomplete .fc-event-title::before {
+  content: '◐ ';
+}
+.sm-calendar .sm-ev-in_progress .fc-event-title::before {
+  content: '▶ ';
+}
+.sm-calendar .sm-ev-break {
+  border: 1px dashed var(--border) !important;
+}
+.sm-calendar .sm-ev-exam {
+  border-width: 0 0 0 3px !important;
+  border-style: solid !important;
+  background: var(--muted) !important;
+  font-weight: 600;
+}
+.sm-calendar .fc-list-event-dot {
+  border-color: currentColor;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
