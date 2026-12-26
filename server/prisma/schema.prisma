@@ -1,0 +1,797 @@
+// StudyMate AI — MySQL schema (database: studymate_ai)
+// Every private table carries user_id so ownership can be enforced on every query.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum EducationLevel {
+  SCHOOL
+  HIGHER_SECONDARY
+  UNDERGRADUATE
+  POSTGRADUATE
+  DOCTORATE
+  COMPETITIVE_EXAM
+  SELF_LEARNER
+  OTHER
+}
+
+enum StudyTimePreference {
+  EARLY_MORNING
+  MORNING
+  AFTERNOON
+  EVENING
+  NIGHT
+  FLEXIBLE
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  NEEDS_REVISION
+}
+
+enum PlanStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+enum SessionType {
+  LEARNING
+  REVISION
+  PRACTICE
+  BREAK
+}
+
+enum SessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  INCOMPLETE
+  MISSED
+}
+
+enum LogSource {
+  SESSION
+  FOCUS
+  MANUAL
+}
+
+enum GoalType {
+  DAILY
+  WEEKLY
+  MONTHLY
+  SEMESTER
+  EXAM
+  LEARNING
+}
+
+enum GoalMetric {
+  STUDY_HOURS
+  SESSIONS_COMPLETED
+  TOPICS_COMPLETED
+  QUIZ_SCORE
+  FOCUS_SESSIONS
+  CUSTOM
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  ARCHIVED
+}
+
+enum QuizDifficulty {
+  EASY
+  MEDIUM
+  HARD
+  MIXED
+}
+
+enum QuestionType {
+  MCQ
+  TRUE_FALSE
+  FILL_BLANK
+  SHORT_ANSWER
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+enum CardSource {
+  MANUAL
+  AI_TOPIC
+  AI_DOCUMENT
+  QUIZ
+}
+
+enum ReviewRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum NotificationType {
+  STUDY_REMINDER
+  UPCOMING_EXAM
+  PENDING_TASK
+  REVISION_REMINDER
+  GOAL_DEADLINE
+  MISSED_SESSION
+  TIMETABLE_UPDATE
+  SYSTEM
+}
+
+enum ConversationKind {
+  TUTOR
+  DOCUMENT
+}
+
+enum ChatMode {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXAM_PREP
+  PRACTICE
+  CODING
+  REVISION
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum FocusType {
+  FOCUS
+  SHORT_BREAK
+  LONG_BREAK
+}
+
+enum FocusStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+// ─────────────────────────────── Users ───────────────────────────────
+
+model User {
+  id                  Int            @id @default(autoincrement())
+  fullName            String         @map("full_name") @db.VarChar(120)
+  email               String         @unique @db.VarChar(191)
+  passwordHash        String         @map("password_hash") @db.VarChar(255)
+  educationLevel      EducationLevel @map("education_level")
+  institution         String?        @db.VarChar(191)
+  academicYear        String?        @map("academic_year") @db.VarChar(50)
+  course              String?        @db.VarChar(120)
+  onboardingCompleted Boolean        @default(false) @map("onboarding_completed")
+  tokenVersion        Int            @default(0) @map("token_version")
+  resetTokenHash      String?        @map("reset_token_hash") @db.VarChar(128)
+  resetTokenExpiresAt DateTime?      @map("reset_token_expires_at")
+  lastLoginAt         DateTime?      @map("last_login_at")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  preferences     UserPreference?
+  subjects        Subject[]
+  chapters        Chapter[]
+  topics          Topic[]
+  exams           Exam[]
+  studyPlans      StudyPlan[]
+  studySessions   StudySession[]
+  studyLogs       StudyLog[]
+  goals           StudyGoal[]
+  quizSets        QuizSet[]
+  quizAttempts    QuizAttempt[]
+  revisionCards   RevisionCard[]
+  revisionReviews RevisionReview[]
+  documents       Document[]
+  documentChunks  DocumentChunk[]
+  notifications   Notification[]
+  conversations   AiConversation[]
+  focusSessions   FocusSession[]
+  aiUsageLogs     AiUsageLog[]
+
+  @@index([resetTokenHash])
+  @@map("users")
+}
+
+model UserPreference {
+  id                 Int                 @id @default(autoincrement())
+  userId             Int                 @unique @map("user_id")
+  preferredStudyTime StudyTimePreference @default(EVENING) @map("preferred_study_time")
+  studyWindowStart   String              @default("17:00") @map("study_window_start") @db.VarChar(5)
+  studyWindowEnd     String              @default("21:00") @map("study_window_end") @db.VarChar(5)
+  dailyStudyHours    Float               @default(3) @map("daily_study_hours")
+  /// ISO weekdays the student studies on: 1 = Monday … 7 = Sunday
+  studyDays          Json                @map("study_days")
+  sessionDuration    Int                 @default(50) @map("session_duration")
+  breakDuration      Int                 @default(10) @map("break_duration")
+  dailyGoalMinutes   Int                 @default(120) @map("daily_goal_minutes")
+  weeklyGoalHours    Float               @default(15) @map("weekly_goal_hours")
+  examGoals          String?             @map("exam_goals") @db.Text
+  focusDuration      Int                 @default(25) @map("focus_duration")
+  shortBreakDuration Int                 @default(5) @map("short_break_duration")
+  longBreakDuration  Int                 @default(15) @map("long_break_duration")
+  dailyFocusGoal     Int                 @default(4) @map("daily_focus_goal")
+  language           String              @default("en") @db.VarChar(10)
+  timeZone           String              @default("UTC") @map("time_zone") @db.VarChar(64)
+  theme              ThemePreference     @default(SYSTEM)
+  emailNotifications Boolean             @default(false) @map("email_notifications")
+  /// Per-type in-app notification toggles, e.g. { "UPCOMING_EXAM": true }
+  notificationPrefs  Json                @map("notification_prefs")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// ───────────────────────── Syllabus structure ─────────────────────────
+
+model Subject {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id")
+  name        String     @db.VarChar(120)
+  description String?    @db.Text
+  color       String     @default("#6366F1") @db.VarChar(9)
+  difficulty  Difficulty @default(MEDIUM)
+  priority    Priority   @default(MEDIUM)
+  targetDate  DateTime?  @map("target_date")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapters      Chapter[]
+  topics        Topic[]
+  exams         Exam[]
+  studySessions StudySession[]
+  studyLogs     StudyLog[]
+  goals         StudyGoal[]
+  quizSets      QuizSet[]
+  revisionCards RevisionCard[]
+  documents     Document[]
+  conversations AiConversation[]
+  focusSessions FocusSession[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("subjects")
+}
+
+model Chapter {
+  id             Int            @id @default(autoincrement())
+  userId         Int            @map("user_id")
+  subjectId      Int            @map("subject_id")
+  title          String         @db.VarChar(191)
+  description    String?        @db.Text
+  orderIndex     Int            @default(0) @map("order_index")
+  estimatedHours Float          @default(2) @map("estimated_hours")
+  difficulty     Difficulty     @default(MEDIUM)
+  status         ProgressStatus @default(NOT_STARTED)
+  completedAt    DateTime?      @map("completed_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topics        Topic[]
+  studySessions StudySession[]
+  quizSets      QuizSet[]
+
+  @@index([userId])
+  @@index([subjectId, orderIndex])
+  @@map("chapters")
+}
+
+model Topic {
+  id               Int            @id @default(autoincrement())
+  userId           Int            @map("user_id")
+  subjectId        Int            @map("subject_id")
+  chapterId        Int            @map("chapter_id")
+  title            String         @db.VarChar(191)
+  notes            String?        @db.Text
+  orderIndex       Int            @default(0) @map("order_index")
+  difficulty       Difficulty     @default(MEDIUM)
+  status           ProgressStatus @default(NOT_STARTED)
+  /// 0–100 estimate of how well the student knows this topic
+  mastery          Int            @default(0)
+  estimatedMinutes Int?           @map("estimated_minutes")
+  /// Array of { title, url } learning resources
+  resources        Json?
+  lastStudiedAt    DateTime?      @map("last_studied_at")
+  completedAt      DateTime?      @map("completed_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       Subject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  chapter       Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  studySessions StudySession[]
+  studyLogs     StudyLog[]
+  quizSets      QuizSet[]
+  quizQuestions QuizQuestion[]
+  revisionCards RevisionCard[]
+  conversations AiConversation[]
+
+  @@index([userId])
+  @@index([chapterId, orderIndex])
+  @@index([subjectId])
+  @@map("topics")
+}
+
+model Exam {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  subjectId   Int?      @map("subject_id")
+  title       String    @db.VarChar(191)
+  examDate    DateTime  @map("exam_date")
+  location    String?   @db.VarChar(191)
+  notes       String?   @db.Text
+  targetScore Float?    @map("target_score")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject?    @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  goals   StudyGoal[]
+
+  @@index([userId, examDate])
+  @@map("exams")
+}
+
+// ───────────────────────── Planning & tracking ─────────────────────────
+
+model StudyPlan {
+  id         Int        @id @default(autoincrement())
+  userId     Int        @map("user_id")
+  title      String     @db.VarChar(191)
+  startDate  DateTime   @map("start_date")
+  endDate    DateTime   @map("end_date")
+  status     PlanStatus @default(DRAFT)
+  /// Inputs used to generate the plan (subjects, options, preferences snapshot)
+  settings   Json
+  /// AI analysis: weights, insights and strategy text (null when AI was unavailable)
+  aiInsights Json?      @map("ai_insights")
+  aiUsed     Boolean    @default(false) @map("ai_used")
+  /// Allocation summary and scheduling warnings
+  summary    Json?
+  approvedAt DateTime?  @map("approved_at")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions StudySession[]
+
+  @@index([userId, status])
+  @@map("study_plans")
+}
+
+model StudySession {
+  id                Int           @id @default(autoincrement())
+  userId            Int           @map("user_id")
+  planId            Int?          @map("plan_id")
+  subjectId         Int?          @map("subject_id")
+  chapterId         Int?          @map("chapter_id")
+  topicId           Int?          @map("topic_id")
+  type              SessionType   @default(LEARNING)
+  title             String        @db.VarChar(191)
+  startTime         DateTime      @map("start_time")
+  endTime           DateTime      @map("end_time")
+  durationMinutes   Int           @map("duration_minutes")
+  status            SessionStatus @default(SCHEDULED)
+  notes             String?       @db.Text
+  priorityScore     Float?        @map("priority_score")
+  startedAt         DateTime?     @map("started_at")
+  completedAt       DateTime?     @map("completed_at")
+  actualMinutes     Int?          @map("actual_minutes")
+  rescheduledFromId Int?          @map("rescheduled_from_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan            StudyPlan?     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  subject         Subject?       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  chapter         Chapter?       @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic           Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  rescheduledFrom StudySession?  @relation("SessionReschedule", fields: [rescheduledFromId], references: [id], onDelete: SetNull)
+  rescheduledTo   StudySession[] @relation("SessionReschedule")
+  studyLogs       StudyLog[]
+  focusSessions   FocusSession[]
+
+  @@index([userId, startTime])
+  @@index([userId, status])
+  @@index([planId])
+  @@map("study_sessions")
+}
+
+model StudyLog {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  sessionId Int?      @map("session_id")
+  subjectId Int?      @map("subject_id")
+  topicId   Int?      @map("topic_id")
+  source    LogSource
+  minutes   Int
+  loggedAt  DateTime  @map("logged_at")
+  notes     String?   @db.VarChar(255)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session StudySession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  subject Subject?      @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  topic   Topic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId, loggedAt])
+  @@index([sessionId])
+  @@map("study_logs")
+}
+
+model StudyGoal {
+  id           Int        @id @default(autoincrement())
+  userId       Int        @map("user_id")
+  subjectId    Int?       @map("subject_id")
+  examId       Int?       @map("exam_id")
+  title        String     @db.VarChar(191)
+  description  String?    @db.Text
+  type         GoalType
+  metric       GoalMetric @default(CUSTOM)
+  targetValue  Float      @map("target_value")
+  /// Manually tracked progress (used for CUSTOM goals)
+  currentValue Float      @default(0) @map("current_value")
+  unit         String?    @db.VarChar(30)
+  startDate    DateTime   @map("start_date")
+  deadline     DateTime
+  status       GoalStatus @default(ACTIVE)
+  completedAt  DateTime?  @map("completed_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  exam    Exam?    @relation(fields: [examId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([userId, deadline])
+  @@map("study_goals")
+}
+
+// ─────────────────────────────── Quizzes ───────────────────────────────
+
+model QuizSet {
+  id              Int            @id @default(autoincrement())
+  userId          Int            @map("user_id")
+  subjectId       Int?           @map("subject_id")
+  chapterId       Int?           @map("chapter_id")
+  topicId         Int?           @map("topic_id")
+  documentId      Int?           @map("document_id")
+  title           String         @db.VarChar(191)
+  difficulty      QuizDifficulty @default(MEDIUM)
+  questionCount   Int            @map("question_count")
+  durationMinutes Int            @map("duration_minutes")
+  questionTypes   Json           @map("question_types")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject?       @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chapter   Chapter?       @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  topic     Topic?         @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document  Document?      @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([userId, createdAt])
+  @@map("quiz_sets")
+}
+
+model QuizQuestion {
+  id                Int          @id @default(autoincrement())
+  quizSetId         Int          @map("quiz_set_id")
+  topicId           Int?         @map("topic_id")
+  type              QuestionType
+  question          String       @db.Text
+  /// MCQ: array of 4 option strings; TRUE_FALSE: ["True","False"]; otherwise null
+  options           Json?
+  correctAnswer     String       @map("correct_answer") @db.Text
+  /// Alternative accepted answers for fill-in-the-blank questions
+  acceptableAnswers Json?        @map("acceptable_answers")
+  explanation       String       @db.Text
+  difficulty        Difficulty   @default(MEDIUM)
+  topicLabel        String?      @map("topic_label") @db.VarChar(191)
+  orderIndex        Int          @default(0) @map("order_index")
+
+  quizSet QuizSet      @relation(fields: [quizSetId], references: [id], onDelete: Cascade)
+  topic   Topic?       @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  answers QuizAnswer[]
+
+  @@index([quizSetId, orderIndex])
+  @@map("quiz_questions")
+}
+
+model QuizAttempt {
+  id               Int           @id @default(autoincrement())
+  userId           Int           @map("user_id")
+  quizSetId        Int           @map("quiz_set_id")
+  status           AttemptStatus @default(IN_PROGRESS)
+  startedAt        DateTime      @default(now()) @map("started_at")
+  submittedAt      DateTime?     @map("submitted_at")
+  timeTakenSeconds Int?          @map("time_taken_seconds")
+  totalQuestions   Int           @map("total_questions")
+  correctCount     Int           @default(0) @map("correct_count")
+  score            Float         @default(0)
+  percentage       Float         @default(0)
+  /// [{ topic, total, correct, percentage }]
+  topicBreakdown   Json?         @map("topic_breakdown")
+  /// AI analysis of mistakes and recommended revision topics
+  aiAnalysis       Json?         @map("ai_analysis")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizSet QuizSet      @relation(fields: [quizSetId], references: [id], onDelete: Cascade)
+  answers QuizAnswer[]
+
+  @@index([userId, submittedAt])
+  @@index([quizSetId])
+  @@map("quiz_attempts")
+}
+
+model QuizAnswer {
+  id         Int     @id @default(autoincrement())
+  attemptId  Int     @map("attempt_id")
+  questionId Int     @map("question_id")
+  answer     String? @db.Text
+  isCorrect  Boolean @default(false) @map("is_correct")
+  /// 0–1, allows partial credit on short answers
+  score      Float   @default(0)
+  feedback   String? @db.Text
+
+  attempt  QuizAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@map("quiz_answers")
+}
+
+// ─────────────────────────────── Revision ───────────────────────────────
+
+model RevisionCard {
+  id             Int        @id @default(autoincrement())
+  userId         Int        @map("user_id")
+  subjectId      Int?       @map("subject_id")
+  topicId        Int?       @map("topic_id")
+  documentId     Int?       @map("document_id")
+  front          String     @db.Text
+  back           String     @db.Text
+  source         CardSource @default(MANUAL)
+  easeFactor     Float      @default(2.5) @map("ease_factor")
+  intervalDays   Int        @default(0) @map("interval_days")
+  repetitions    Int        @default(0)
+  lapses         Int        @default(0)
+  dueDate        DateTime   @map("due_date")
+  lastReviewedAt DateTime?  @map("last_reviewed_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject  Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  topic    Topic?           @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  reviews  RevisionReview[]
+
+  @@index([userId, dueDate])
+  @@map("revision_cards")
+}
+
+/// Review history for spaced repetition (one row per rating)
+model RevisionReview {
+  id               Int          @id @default(autoincrement())
+  userId           Int          @map("user_id")
+  cardId           Int          @map("card_id")
+  rating           ReviewRating
+  previousInterval Int          @map("previous_interval")
+  newInterval      Int          @map("new_interval")
+  easeFactor       Float        @map("ease_factor")
+  reviewedAt       DateTime     @default(now()) @map("reviewed_at")
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card RevisionCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@index([cardId])
+  @@map("revision_reviews")
+}
+
+// ─────────────────────────────── Documents ───────────────────────────────
+
+model Document {
+  id             Int            @id @default(autoincrement())
+  userId         Int            @map("user_id")
+  subjectId      Int?           @map("subject_id")
+  originalName   String         @map("original_name") @db.VarChar(255)
+  storedName     String         @map("stored_name") @db.VarChar(255)
+  mimeType       String         @map("mime_type") @db.VarChar(120)
+  sizeBytes      Int            @map("size_bytes")
+  status         DocumentStatus @default(PROCESSING)
+  extractedText  String?        @map("extracted_text") @db.LongText
+  charCount      Int            @default(0) @map("char_count")
+  pageCount      Int?           @map("page_count")
+  errorMessage   String?        @map("error_message") @db.VarChar(500)
+  /// Generated notes keyed by type: { SHORT_SUMMARY: { content, createdAt } }
+  generatedNotes Json?          @map("generated_notes")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  chunks        DocumentChunk[]
+  quizSets      QuizSet[]
+  revisionCards RevisionCard[]
+  conversations AiConversation[]
+
+  @@index([userId, createdAt])
+  @@map("documents")
+}
+
+/// Text chunks used for keyword (BM25) retrieval when chatting with a document
+model DocumentChunk {
+  id         Int    @id @default(autoincrement())
+  userId     Int    @map("user_id")
+  documentId Int    @map("document_id")
+  chunkIndex Int    @map("chunk_index")
+  content    String @db.Text
+  tokenCount Int    @map("token_count")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([userId])
+  @@map("document_chunks")
+}
+
+// ───────────────────────────── Notifications ─────────────────────────────
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int              @map("user_id")
+  type      NotificationType
+  title     String           @db.VarChar(191)
+  message   String           @db.Text
+  link      String?          @db.VarChar(255)
+  isRead    Boolean          @default(false) @map("is_read")
+  readAt    DateTime?        @map("read_at")
+  /// Prevents the background job from creating the same reminder twice
+  dedupeKey String?          @map("dedupe_key") @db.VarChar(191)
+  emailSent Boolean          @default(false) @map("email_sent")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+// ─────────────────────────────── AI ───────────────────────────────
+
+model AiConversation {
+  id         Int              @id @default(autoincrement())
+  userId     Int              @map("user_id")
+  kind       ConversationKind @default(TUTOR)
+  title      String           @db.VarChar(191)
+  mode       ChatMode         @default(INTERMEDIATE)
+  difficulty Difficulty?
+  subjectId  Int?             @map("subject_id")
+  topicId    Int?             @map("topic_id")
+  documentId Int?             @map("document_id")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject  Subject?    @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  topic    Topic?      @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document Document?   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             Int         @id @default(autoincrement())
+  conversationId Int         @map("conversation_id")
+  role           MessageRole
+  content        String      @db.MediumText
+  /// Retrieved document chunks cited by the answer (document chats only)
+  sources        Json?
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model AiUsageLog {
+  id               Int      @id @default(autoincrement())
+  userId           Int?     @map("user_id")
+  feature          String   @db.VarChar(60)
+  model            String   @db.VarChar(120)
+  promptTokens     Int      @default(0) @map("prompt_tokens")
+  completionTokens Int      @default(0) @map("completion_tokens")
+  totalTokens      Int      @default(0) @map("total_tokens")
+  latencyMs        Int      @default(0) @map("latency_ms")
+  success          Boolean
+  errorMessage     String?  @map("error_message") @db.VarChar(500)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_usage_logs")
+}
+
+// ─────────────────────────────── Focus ───────────────────────────────
+
+model FocusSession {
+  id             Int         @id @default(autoincrement())
+  userId         Int         @map("user_id")
+  studySessionId Int?        @map("study_session_id")
+  subjectId      Int?        @map("subject_id")
+  type           FocusType   @default(FOCUS)
+  label          String?     @db.VarChar(191)
+  plannedMinutes Int         @map("planned_minutes")
+  actualMinutes  Int?        @map("actual_minutes")
+  status         FocusStatus @default(RUNNING)
+  startedAt      DateTime    @default(now()) @map("started_at")
+  endedAt        DateTime?   @map("ended_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studySession StudySession? @relation(fields: [studySessionId], references: [id], onDelete: SetNull)
+  subject      Subject?      @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@map("focus_sessions")
+}
