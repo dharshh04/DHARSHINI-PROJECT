@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# One web service: Express serves the API under /api and the built React app everywhere else.
+# Keeping both on one origin is required for the SameSite=Lax login cookie.
+services:
+  - type: web
+    name: studymate-ai
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to the TiDB Cloud database (Tokyo)
+    rootDir: studymate-ai
+    # Dev dependencies are needed at build time (Vite, Prisma CLI) even though NODE_ENV=production.
+    buildCommand: >-
+      (cd client && npm ci --include=dev && npm run build) &&
+      (cd server && npm ci --include=dev && npm run db:generate && npm run db:deploy)
+    startCommand: cd server && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # entered in Render, never committed
+      - key: GROQ_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_REASONING_EFFORT
+        value: low

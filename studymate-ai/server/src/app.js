@@ -8,14 +8,23 @@ import { prisma } from './config/prisma.js';
 import apiRoutes from './routes/index.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import { hasClientBuild, inlineScriptHashes, serveClient } from './middleware/clientApp.js';
 
 export function createApp() {
   const app = express();
+  // In production the API also serves the built client, so both share one origin (needed for the auth cookie).
+  const withClient = env.isProd && hasClientBuild();
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  app.use(helmet());
+  app.use(
+    helmet(
+      withClient
+        ? { contentSecurityPolicy: { directives: { 'script-src': ["'self'", ...inlineScriptHashes()] } } }
+        : {}
+    )
+  );
   app.use(
     cors({
       origin(origin, callback) {
@@ -45,6 +54,7 @@ export function createApp() {
   });
 
   app.use('/api', apiLimiter, apiRoutes);
+  if (withClient) app.use(serveClient());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
